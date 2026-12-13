@@ -2,157 +2,178 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <meta name="referrer" content="no-referrer">
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <title>Gesture Bridge - Email Verification</title>
 
-    <title>Gesture Bridge - Email Verified</title>
-
-    <style>
-
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-
-            display: flex;
-            justify-content: center;
-            align-items: center;
-
-            font-family: Arial, sans-serif;
-
-            background: linear-gradient(
-                135deg,
-                #2563EB,
-                #14B8A6
-            );
-        }
-
-        .card {
-
-            width: 90%;
-            max-width: 430px;
-
-            background: white;
-
-            border-radius: 28px;
-
-            padding: 40px 30px;
-
-            text-align: center;
-
-            box-shadow:
-                0 15px 40px
-                rgba(0, 0, 0, 0.2);
-        }
-
-        .icon {
-
-            width: 90px;
-            height: 90px;
-
-            margin: 0 auto 25px;
-
-            border-radius: 50%;
-
-            background: #DCFCE7;
-
-            display: flex;
-
-            justify-content: center;
-
-            align-items: center;
-
-            font-size: 48px;
-
-            color: #16A34A;
-        }
-
-        h1 {
-
-            margin-bottom: 12px;
-
-            color: #1F2937;
-
-            font-size: 28px;
-        }
-
-        p {
-
-            color: #6B7280;
-
-            font-size: 16px;
-
-            line-height: 1.6;
-        }
-
-        .button {
-
-            display: inline-block;
-
-            margin-top: 25px;
-
-            padding: 15px 30px;
-
-            background: #2563EB;
-
-            color: white;
-
-            text-decoration: none;
-
-            border-radius: 30px;
-
-            font-size: 16px;
-
-            font-weight: bold;
-        }
-
-        .button:hover {
-
-            background: #1D4ED8;
-        }
-
-    </style>
-
+    <link rel="stylesheet" href="style.css">
 </head>
-
 
 <body>
 
-    <div class="card">
+    <main class="card">
 
-        <div class="icon">
-            ✓
-        </div>
+        <p class="brand">Gesture Bridge</p>
 
-        <h1>
-            Email Verified Successfully!
-        </h1>
+        <!-- The link is being checked. -->
+        <section data-state="checking">
+            <div class="icon"><span class="spinner dark"></span></div>
+            <h1>Verifying your email…</h1>
+            <p>This takes a moment.</p>
+        </section>
 
-        <p>
-            Your Gesture Bridge account has
-            been verified successfully.
-        </p>
+        <!-- Shown only after the email was really verified. -->
+        <section data-state="verified" hidden>
+            <div class="icon good" aria-hidden="true">✓</div>
 
-        <p>
-            You can now return to the Gesture
-            Bridge application and log in.
-        </p>
+            <h1>Email Verified Successfully!</h1>
+            <p>Your Gesture Bridge account has been verified successfully.</p>
+            <p>You can now return to the Gesture Bridge application and log in.</p>
 
-        <a
-            class="button"
-            href="#"
-            onclick="window.close(); return false;"
-        >
-            Return to Gesture Bridge
-        </a>
+            <a class="button" href="gesturebridge://login">Return to Gesture Bridge</a>
+        </section>
 
-    </div>
+        <!-- A link Supabase accepted, but this page cannot tell what for. -->
+        <section data-state="accepted" hidden>
+            <div class="icon" aria-hidden="true">→</div>
+
+            <h1>Continue in Gesture Bridge</h1>
+            <p>Your link was accepted. Open Gesture Bridge on the phone or tablet where you asked for it to continue.</p>
+
+            <a class="button" id="continue" href="gesturebridge://login">Open Gesture Bridge</a>
+
+            <p class="small">Resetting your password on another device? Ask for a new email on the
+                <a href="reset-password.html">reset page</a>.</p>
+        </section>
+
+        <!-- The link cannot be used. -->
+        <section data-state="problem" hidden>
+            <div class="icon bad" aria-hidden="true">!</div>
+
+            <h1 id="problem-title">This link could not be used</h1>
+            <p id="problem-text"></p>
+            <p>Open Gesture Bridge and ask for a new email, then use the newest one.</p>
+
+            <button class="button" id="try-again" type="button" hidden>Try again</button>
+            <a class="button plain" href="gesturebridge://login">Open Gesture Bridge</a>
+        </section>
+
+        <!-- Opened without a link from an email. -->
+        <section data-state="nothing" hidden>
+            <div class="icon" aria-hidden="true">✉</div>
+
+            <h1>Open the link from your email</h1>
+            <p>To verify your Gesture Bridge account, open the Verify Email link in the email we sent you.</p>
+            <p>Forgot your password? <a href="reset-password.html">Reset it here</a>.</p>
+
+            <a class="button plain" href="gesturebridge://login">Return to Gesture Bridge</a>
+        </section>
+
+    </main>
+
+    <script src="auth.js"></script>
+
+    <script>
+        (function () {
+            'use strict';
+
+            function problem(title, text, retry) {
+                document.getElementById('problem-title').textContent = title;
+                document.getElementById('problem-text').textContent = text;
+                document.getElementById('try-again').hidden = !retry;
+                GB.show('problem');
+            }
+
+            document.getElementById('try-again').addEventListener('click', function () {
+                window.location.reload();
+            });
+
+            var parts = GB.linkParts();
+            var error = GB.linkError(parts);
+            var type = (parts.get('type') || '').toLowerCase();
+
+            // A password-reset link belongs on the reset page, never here.
+            if (type === 'recovery' && !error) {
+                window.location.replace('reset-password.html' + window.location.search + window.location.hash);
+                return;
+            }
+
+            if (error === 'expired') {
+                GB.cleanAddress();
+                problem('This link has expired',
+                    'Email links work once and only for a limited time. This one is too old or was already used.');
+                return;
+            }
+
+            if (error) {
+                GB.cleanAddress();
+                problem('This link could not be used', 'The link is incomplete or was refused.');
+                return;
+            }
+
+            // The Verify Email link: check it with the sign-in service and
+            // say "verified" only when the service says so.
+            if (parts.get('token_hash')) {
+                GB.show('checking');
+
+                GB.verifyLink(parts.get('token_hash'), type || 'email').then(function (data) {
+                    GB.cleanAddress();
+
+                    // Verifying also signs in; this page does not need that.
+                    if (data.access_token) GB.signOut(data.access_token, 'local');
+
+                    GB.show('verified');
+                }, function (failure) {
+                    if (failure.kind === 'network') {
+                        problem('No connection',
+                            'Your email could not be verified. Check your internet connection and try again.', true);
+                        return;
+                    }
+
+                    GB.cleanAddress();
+
+                    if (failure.kind === 'expired') {
+                        problem('This link has expired',
+                            'Email links work once and only for a limited time. This one is too old or was already used. ' +
+                            'If you already verified your email, just log in.');
+                    } else {
+                        problem('This link could not be used', 'The link is incomplete or was refused.');
+                    }
+                });
+
+                return;
+            }
+
+            // A link that Supabase checked itself before sending the
+            // visitor here. The app marks its sign-up links (flow=signup);
+            // only those are known to be a verification.
+            if (parts.get('code') || parts.get('access_token')) {
+                if ((parts.get('flow') || '').toLowerCase() === 'signup' || type === 'signup' || type === 'email') {
+                    GB.cleanAddress();
+                    GB.show('verified');
+                    return;
+                }
+
+                if (parts.get('code')) {
+                    document.getElementById('continue').href =
+                        GB.APP_LINK + '?code=' + encodeURIComponent(parts.get('code'));
+                }
+
+                GB.show('accepted');
+                return;
+            }
+
+            GB.show('nothing');
+        })();
+    </script>
+
+    <noscript>
+        <style>[data-state] { display: none; }</style>
+        <p style="margin:16px 0 0;color:#B91C1C;">This page needs JavaScript. Turn it on in your browser and reload.</p>
+    </noscript>
 
 </body>
 

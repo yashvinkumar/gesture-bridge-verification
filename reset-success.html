@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+
+    <title>Gesture Bridge - Password Reset</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <main class="card">
+
+        <p class="brand">Gesture Bridge</p>
+
+        <!-- Shown only when this browser tab really changed a password. -->
+        <section data-state="done" hidden>
+            <div class="icon good" aria-hidden="true">✓</div>
+
+            <h1>Password Reset Successfully!</h1>
+            <p>Your Gesture Bridge password has been updated successfully. You can now log in using your new password.</p>
+
+            <a class="button" href="gesturebridge://login">Log in to Gesture Bridge</a>
+
+            <p class="small">On a computer? Open Gesture Bridge on your phone or tablet and log in there.
+                Other devices signed in to this account were signed out.</p>
+        </section>
+
+        <!-- Opened directly: nothing was changed here. -->
+        <section data-state="nothing" hidden>
+            <div class="icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2"></rect>
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+                </svg>
+            </div>
+
+            <h1>No password was changed</h1>
+            <p>This page appears after a password reset. To reset your password, open the link in your Gesture Bridge reset email.</p>
+
+            <a class="button" href="reset-password.html">Reset my password</a>
+            <a class="button plain" href="gesturebridge://login">Return to Gesture Bridge</a>
+        </section>
+
+    </main>
+
+    <script src="auth.js"></script>
+
+    <script>
+        GB.show(GB.wasDone() ? 'done' : 'nothing');
+    </script>
+
+    <noscript>
+        <p style="margin:16px;padding:16px;background:white;border-radius:12px;">
+            Open Gesture Bridge and log in with your new password.
+        </p>
+    </noscript>
+
+</body>
+
+</html>
